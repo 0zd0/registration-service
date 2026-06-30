@@ -34,11 +34,20 @@ jobs:
         with:
           workload_identity_provider: ${{ inputs.workload_identity_provider }}
           service_account: ${{ inputs.service_account }}
+          token_format: 'access_token'
 
-      - name: Log in to Docker
-        run: |-
-          gcloud auth login --brief --cred-file="${{ steps.auth.outputs.credentials_file_path }}"
-          gcloud auth configure-docker
+      - name: Extract registry host
+        id: registry
+        run: |
+          HOST=$(echo "${{ inputs.registry_login_server }}" | cut -d'/' -f1)
+          echo "host=$HOST" >> $GITHUB_OUTPUT
+
+      - name: Login to GAR
+        uses: docker/login-action@650006c6eb7dba73a995cc03b0b2d7f5ca915bee # v4.2.0
+        with:
+          registry: ${{ steps.registry.outputs.host }}
+          username: oauth2accesstoken
+          password: ${{ steps.auth.outputs.access_token }}
 
       - name: Build and push container image
         run: |
